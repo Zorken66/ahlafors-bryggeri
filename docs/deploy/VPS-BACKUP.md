@@ -129,18 +129,6 @@ Watchdogen kontrollerar PM2-service, interna portar och publika domäner. Om nå
 sudo -n systemctl restart pm2-deploy
 ```
 
-För att undvika restart-loopar sparar watchdoggen senaste restart-tid i:
-
-```text
-/var/www/ahlafors-bryggerier/shared/state/pm2-watchdog-last-restart
-```
-
-Den gör högst en automatisk restart per 15 minuter. Om samma fel kvarstår under cooldown-fönstret loggas `ACTION skipped restart ... due to cooldown` i:
-
-```text
-/var/www/ahlafors-bryggerier/shared/logs/pm2-watchdog.log
-```
-
 ## Restore-princip
 
 Den här iterationen automatiserar backup, men inte restore på VPS.

@@ -3,10 +3,7 @@ set -u
 
 LOG_FILE="/var/www/ahlafors-bryggerier/shared/logs/pm2-watchdog.log"
 LOCK_FILE="/tmp/ahlafors-pm2-watchdog.lock"
-STATE_DIR="/var/www/ahlafors-bryggerier/shared/state"
-LAST_RESTART_FILE="$STATE_DIR/pm2-watchdog-last-restart"
 PM2_SERVICE="pm2-deploy"
-RESTART_COOLDOWN_SECONDS="900"
 
 DOMAINS=(
   "https://ahlaforsfabriker.se/"
@@ -20,7 +17,7 @@ PORTS=(
   "3002"
 )
 
-mkdir -p "$(dirname "$LOG_FILE")" "$STATE_DIR"
+mkdir -p "$(dirname "$LOG_FILE")"
 
 log() {
   printf '%s %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" "$*" >> "$LOG_FILE"
@@ -62,33 +59,8 @@ collect_failures() {
 }
 
 restart_pm2_service() {
-  local now
-  local last_restart
-  local age
-
-  now="$(date -u '+%s')"
-  last_restart="0"
-
-  if [[ -f "$LAST_RESTART_FILE" ]]; then
-    last_restart="$(cat "$LAST_RESTART_FILE" 2>/dev/null || printf '0')"
-  fi
-
-  if [[ "$last_restart" =~ ^[0-9]+$ ]]; then
-    age=$((now - last_restart))
-    if (( age < RESTART_COOLDOWN_SECONDS )); then
-      log "ACTION skipped restart for $PM2_SERVICE due to cooldown age=${age}s cooldown=${RESTART_COOLDOWN_SECONDS}s"
-      return 0
-    fi
-  fi
-
   log "ACTION restarting $PM2_SERVICE"
-  if sudo -n systemctl restart "$PM2_SERVICE" >> "$LOG_FILE" 2>&1; then
-    printf '%s\n' "$now" > "$LAST_RESTART_FILE"
-    return 0
-  fi
-
-  log "ACTION restart failed for $PM2_SERVICE"
-  return 1
+  sudo -n systemctl restart "$PM2_SERVICE" >> "$LOG_FILE" 2>&1
 }
 
 (
@@ -98,7 +70,7 @@ restart_pm2_service() {
     exit 0
   fi
 
-  restart_pm2_service || exit 1
+  restart_pm2_service
   sleep 10
 
   if collect_failures; then
